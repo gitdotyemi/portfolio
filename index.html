@@ -37,7 +37,7 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 
 /* Contact links */
 .meta{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:16px}
-.meta a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:6px;transition:color .15s}
+.meta a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:6px}
 .meta a:hover{color:var(--accent)}
 .meta span{color:var(--muted)}
 
@@ -120,8 +120,36 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .foot h2{font-size:clamp(52px,7.4vw,90px);color:var(--accent);margin-bottom:clamp(36px,5vw,64px)}
 .foot p:not(.label){font-size:18px;max-width:54ch;margin-top:0;margin-bottom:32px}
 
+/* Motion. Everything lives in this query, so none of it exists when motion is off.
+   Hover timing: the resting rule sets the exit (120ms), the :hover rule sets the entrance (160ms). */
+@media (prefers-reduced-motion:no-preference){
+  :root{--ease:cubic-bezier(.22,1,.36,1)}
+  @keyframes blur-up{from{opacity:0;transform:translateY(12px);filter:blur(6px)}}
+  .hero :is(.label,h1,.role,.lede,.meta){animation:blur-up 700ms var(--ease) var(--delay,0ms) backwards}
+  .hero h1{--delay:90ms}
+  .hero .role{--delay:180ms}
+  .hero .lede{--delay:270ms}
+  .hero .meta{--delay:360ms}
+
+  /* Waiting to be revealed by the script at the end of the page */
+  .motion :is(.section,.foot) .wrap>:is(.label,h2,.case):not(.seen){opacity:0}
+
+  .meta a{transition:color 120ms var(--ease)}
+  .meta a:hover{transition-duration:160ms}
+  .case .name{transition:transform 120ms var(--ease),color 120ms var(--ease)}
+  :is(p,li) a{color:var(--ink);text-decoration:none;background:linear-gradient(var(--accent),var(--accent)) 0 100%/0 1px no-repeat;transition:background-size 120ms var(--ease)}
+  :is(p,li) a:is(:hover,:focus-visible){background-size:100% 1px;transition-duration:160ms}
+  @media (hover:hover){
+    .case:hover .name{transform:translateX(6px);color:var(--accent);transition-duration:160ms}
+  }
+}
+@media print{.motion .wrap>*{opacity:1!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* Set before first paint so nothing flashes; without JS the page is simply visible */
+if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-preference)').matches)document.documentElement.classList.add('motion');
+</script>
 </head>
 <body>
 
@@ -265,5 +293,75 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
   </div>
 </footer>
 
+<script>
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains('motion')) return;
+
+  const easing = 'cubic-bezier(.22,1,.36,1)';
+  const nextStart = new Map(); // group -> earliest time its next item may start
+
+  // Items in a group that arrive together start `gap` ms apart
+  const delayFor = (group, gap) => {
+    const now = performance.now();
+    const start = Math.max(now, nextStart.get(group) || 0);
+    nextStart.set(group, start + gap);
+    return start - now;
+  };
+
+  // An entry's header line: role, date and place (.sub) plus the project name
+  const headerOf = entry => {
+    const parts = [...entry.querySelectorAll('.sub,.name')];
+    const boxes = parts.map(part => part.getBoundingClientRect());
+    const top = Math.min(...boxes.map(box => box.top));
+    const bottom = Math.max(...boxes.map(box => box.bottom));
+    return { parts, height: bottom - top, end: bottom - entry.getBoundingClientRect().top };
+  };
+
+  const reveal = el => {
+    const isEntry = el.matches('.case');
+    const delay = delayFor(isEntry ? 'entries' : el.parentElement, isEntry ? 60 : 90);
+    const timing = { easing, delay, fill: 'backwards' };
+    el.classList.add('seen');
+    el.animate(
+      [{ opacity: 0, transform: 'translateY(12px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+      { ...timing, duration: 700 }
+    );
+    if (!isEntry) return;
+    // Wipe only the header line. It ends 20% past the box so descenders aren't cut off
+    const duration = Math.min(520, Math.max(260, 180 + headerOf(el).height * .25));
+    headerOf(el).parts.forEach(part => part.animate(
+      [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 -20% 0)' }],
+      { ...timing, duration }
+    ));
+  };
+
+  const observers = [];
+  const watch = (els, bottomMargin) => {
+    const observer = new IntersectionObserver(entries => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        reveal(target);
+      }
+    }, { rootMargin: `0px 0px -${bottomMargin} 0px` });
+    els.forEach(el => observer.observe(el));
+    observers.push(observer);
+  };
+
+  watch(document.querySelectorAll(':is(.section,.foot) .wrap>:is(.label,h2)'), '8%');
+  // Entries wait until their whole header line is on screen
+  document.querySelectorAll('.case').forEach(entry =>
+    watch([entry], `${Math.round(Math.min(headerOf(entry).end, innerHeight / 2))}px`));
+
+  // Motion switched off mid-visit: show everything and stop
+  matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change', e => {
+    if (!e.matches) return;
+    observers.forEach(observer => observer.disconnect());
+    root.classList.remove('motion');
+    document.getAnimations().forEach(a => a.cancel());
+  });
+})();
+</script>
 </body>
 </html>
