@@ -39,11 +39,13 @@ h1,h2,.name{letter-spacing:var(--track);line-height:.98;text-wrap:balance}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 
 /* Background layer: fades from .4 to 1 over the first screen of scroll (script at the end of the page).
+   With reduced motion the gradient stays, fixed at full opacity.
    It is a sibling of the content and uses no blend mode, so it can't flatten the decks' 3D */
 .backdrop{display:none}
-@media screen and (prefers-reduced-motion:no-preference){
-  .backdrop{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg),var(--deep));opacity:.4}
+@media screen{
+  .backdrop{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg),var(--deep))}
 }
+@media (prefers-reduced-motion:no-preference){.backdrop{opacity:.4}}
 
 /* Contact links */
 .meta{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:16px}
@@ -640,17 +642,19 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
 </script>
 
 <script>
-/* Background layer: opacity .4 at the top of the page, 1 from one screen down */
+/* Background layer: opacity .4 at the top of the page, 1 from one screen down. Always 1 with reduced motion */
 (() => {
   const backdrop = document.querySelector('.backdrop');
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   let queued = false;
   const update = () => {
     queued = false;
-    backdrop.style.opacity = .4 + .6 * Math.min(1, Math.max(0, scrollY / innerHeight));
+    backdrop.style.opacity = reduced.matches ? 1 : .4 + .6 * Math.min(1, Math.max(0, scrollY / innerHeight));
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
+  reduced.addEventListener('change', queue);
   update();
 })();
 </script>
