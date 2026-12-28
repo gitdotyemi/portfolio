@@ -13,9 +13,11 @@
   color-scheme:light dark;
   --bg:#fbfaf7;--ink:#16181c;--text:#33373d;--muted:#666a70;--line:#dedbd3;--accent:#1f6f54;
   --track:-.03em;
+  --shadow:drop-shadow(0 2px 4px rgb(22 24 28/.06)) drop-shadow(0 14px 28px rgb(22 24 28/.12));
   --display:'Instrument Serif',Georgia,serif;
   --mono:'JetBrains Mono',ui-monospace,monospace;
   /* Shared page grid: two narrow columns, then the reading column */
+  --pad:clamp(22px,4vw,48px);
   --c1:clamp(130px,13vw,168px);--c2:clamp(170px,18.5vw,236px);--gap:32px;
   --axis:calc(var(--c1) + var(--c2) + var(--gap)*2);
 }
@@ -23,13 +25,14 @@
 @media (prefers-color-scheme:dark){:root{
   --bg:#0c1210;--ink:#ece8dc;--text:#b9bcb1;--muted:#87908a;--line:#25302b;--accent:#7fc4a2;
   --track:-.024em;
+  --shadow:drop-shadow(0 2px 4px rgb(0 0 0/.4)) drop-shadow(0 16px 32px rgb(0 0 0/.6));
 }}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 ::selection{background:var(--accent);color:var(--bg)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(22px,4vw,48px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
 h1,h2,h3,h4{font-family:var(--display);font-weight:400;color:var(--ink);margin:0}
 h1,h2,.name{letter-spacing:var(--track);line-height:.98;text-wrap:balance}
 .label{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
@@ -73,9 +76,53 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .facts strong{display:block;font:400 clamp(38px,4vw,52px)/1 var(--display);letter-spacing:-.02em;color:var(--ink)}
 .facts span{display:block;font-size:13px;line-height:1.45;color:var(--muted);margin-top:8px}
-.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.shot{border:1px solid var(--line);min-height:190px;display:flex;align-items:flex-end;padding:16px;color:var(--muted);font-size:13px;line-height:1.5}
-.case img{display:block;width:100%;height:auto}
+/* Screenshots: the width attribute is each file's real width, so max-width only ever shrinks them.
+   drop-shadow follows the rounded corners baked into the PNGs; box-shadow would draw a square */
+.gallery{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:clamp(20px,3vw,40px)}
+.gallery img{display:block;max-width:100%;height:auto;filter:var(--shadow)}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2.4vw,32px);align-items:start}
+@media (min-width:700px){
+  /* Clink's files are about 1200px wide: at half width they stay sharp on 2x screens */
+  .gallery.pairs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pairs .phones{grid-column:1/-1}
+}
+@media (max-width:699.98px){
+  /* Swipeable row, bled to the screen edges. The vertical padding (cancelled by the margin) keeps shadows from being clipped */
+  .phones{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);margin:-16px calc(var(--pad)*-1) -56px;padding:16px var(--pad) 56px;scrollbar-width:none}
+  .phones::-webkit-scrollbar{display:none}
+  .phones img{flex:none;width:240px;scroll-snap-align:start}
+}
+
+/* Card deck, built from the gallery by the script at the end of the page. It only shows on wide
+   screens with motion on; everyone else gets the gallery above. --d is a card's depth, 0 = front */
+.deck,.open-screens{display:none}
+@media screen and (min-width:700px){
+  .decked{cursor:pointer}
+  .open-screens{display:block;justify-self:start;margin-top:28px;padding:6px 0;border:0;background:none;color:var(--ink);font:400 13px/1.5 var(--mono);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:6px;cursor:pointer}
+  .open-screens:hover{color:var(--accent)}
+  .open-screens:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+}
+@media screen and (min-width:700px) and (prefers-reduced-motion:no-preference){
+  .decked{display:none}
+  .deck{display:block;position:relative;margin-top:28px;perspective:1800px;perspective-origin:50% 40%;transform-style:preserve-3d;cursor:pointer}
+  .card{position:absolute;inset:0 auto 0 1.5%;width:64%;display:grid;place-items:center;
+    transform:translate3d(calc(var(--d)*var(--step)),0,calc(var(--d)*-110px)) rotateY(12deg);
+    transition:transform 700ms var(--ease)}
+  /* Page-coloured backing, tucked inside the PNG's rounded edge, so dimmed cards don't show through each other */
+  .frame{position:relative}
+  .frame::before{content:'';position:absolute;inset:1px;border-radius:18px;background:var(--bg)}
+  .card img{position:relative;display:block;width:100%;height:auto;filter:var(--shadow);opacity:calc(1/(1 + var(--d)*.7));transition:opacity 700ms var(--ease)}
+}
+
+/* Lightbox: a full-screen dialog, one screen per row */
+.lightbox{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:72px var(--pad);background:color-mix(in srgb,var(--bg) 96%,transparent);overflow-y:auto;overscroll-behavior:contain;cursor:zoom-out;outline:0}
+.lightbox img{display:block;max-width:100%;height:auto;margin:0 auto clamp(32px,5vw,64px);filter:var(--shadow);cursor:auto}
+.lightbox img:last-child{margin-bottom:0}
+/* Phone screens were exported at 2x, so 430px is their real size */
+.lightbox .phone{max-width:min(100%,430px)}
+.lightbox button{position:fixed;top:16px;right:var(--pad);padding:8px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:400 13px/1.5 var(--mono);cursor:pointer}
+.lightbox button:hover{color:var(--accent)}
+.lightbox button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .stack{display:flex;flex-wrap:wrap;gap:4px 22px;font:400 13px/1.75 var(--mono)}
 
 @media (min-width:900px){
@@ -90,9 +137,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
   .sub .place{grid-area:2/1}
   .sub .sep{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .case h4{grid-column:2}
-  .case h4:has(+.shots),.case .shots{align-self:start}
+  .case h4:has(+.gallery),.case :is(.gallery,.deck,.open-screens){grid-column:1/-1}
   .facts,.case h4,.case h4+*{margin-top:48px}
-  .shots+.shot{margin-top:16px}
+  .case h4+.gallery{margin-top:20px}
 }
 @media (max-width:899px){
   .case{display:flex;flex-direction:column}
@@ -100,7 +147,6 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
   .facts{margin-top:36px}
   .sub .date{white-space:nowrap}
   .case h4{margin:36px 0 10px}
-  .shots+.shot{margin-top:16px}
 }
 
 /* Capability */
@@ -133,6 +179,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 
   /* Waiting to be revealed by the script at the end of the page */
   .motion :is(.section,.foot) .wrap>:is(.label,h2,.case):not(.seen){opacity:0}
+
+  .lightbox[open]{animation:fade-in 160ms var(--ease)}
+  @keyframes fade-in{from{opacity:0}}
 
   .meta a{transition:color 120ms var(--ease)}
   .meta a:hover{transition-duration:160ms}
@@ -206,12 +255,16 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
       </ul>
 
       <h4>Screens</h4>
-      <!-- Replace each .shot div with: <img src="images/your-screenshot.png" alt="..."> -->
-      <div class="shots">
-        <div class="shot">Screenshot slot 1<br>Trip dispatch / approval queue</div>
-        <div class="shot">Screenshot slot 2<br>Invoice or expense screen</div>
+      <div class="gallery">
+        <img src="images/camanda-trip.png" width="1600" height="1307" alt="CAMANDA trip details for a completed Lagos to Abuja trip: a status timeline, the route on a map with three stops, expenses marked approved or pending, and panels for driver, fuel voucher and revenue.">
+        <img src="images/camanda-tracking.png" width="1600" height="907" loading="lazy" alt="CAMANDA live tracking: fleet counts along the top, a searchable vehicle list on the left, and a map with one truck selected, warning that its last report is 61 days old.">
+        <img src="images/camanda-wallet.png" width="1600" height="1408" loading="lazy" alt="CAMANDA wallet: available balance with fund and send buttons, a transaction list, a bar chart of the last seven days of driver payouts, and three payments awaiting approval.">
+        <div class="phones">
+          <img src="images/camanda-mobile-trip.png" width="860" height="2224" loading="lazy" alt="The trip details screen on a phone, with the status timeline, route map and expenses stacked in one column.">
+          <img src="images/camanda-mobile-tracking.png" width="860" height="1610" loading="lazy" alt="The live tracking screen on a phone, with fleet counts above a map and a card for the selected truck.">
+          <img src="images/camanda-mobile-wallet.png" width="860" height="2264" loading="lazy" alt="The wallet screen on a phone, with the balance, 30-day totals, payout chart and payments awaiting approval.">
+        </div>
       </div>
-      <div class="shot">Screenshot slot 3 — wide<br>Dashboard or fleet overview</div>
 
       <h4>Stack</h4>
       <div class="stack"><span>TypeScript</span><span>React</span><span>Firebase</span><span>Firestore</span><span>Python</span><span>Cloud Functions</span><span>Tailwind</span><span>Power Platform</span></div>
@@ -234,10 +287,14 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
       </ul>
 
       <h4>Screens</h4>
-      <!-- Replace each .shot div with: <img src="images/clink-1.png" alt="..."> -->
-      <div class="shots">
-        <div class="shot">Clink slot 1<br>Onboarding or payment flow</div>
-        <div class="shot">Clink slot 2<br>Link analytics / dashboard</div>
+      <div class="gallery pairs">
+        <img src="images/clink-share-link.png" width="1195" height="628" loading="lazy" alt="Clink share dialog for a finished NGN 45,000 payment link, with the short URL, a QR code and buttons to share it on social apps or copy it.">
+        <img src="images/clink-payment-details.png" width="1195" height="758" loading="lazy" alt="Clink form for creating a payment link: title, amount to charge, the amount the seller will receive after fees, receiver details and an option to attach files.">
+        <img src="images/clink-checkout.png" width="1200" height="692" loading="lazy" alt="Clink checkout page as the buyer sees it: the seller, item and amount due, a choice of Paystack, Barter or bank transfer, and fields for email and name.">
+        <img src="images/clink-links.png" width="1334" height="885" loading="lazy" alt="Clink seller dashboard: totals for payments received and paid out, above a table of payment links showing type, title, active, expired or inactive status, and creation date.">
+        <div class="phones">
+          <img src="images/clink-checkout-mobile.png" width="414" height="916" loading="lazy" alt="The Clink checkout on a phone, with Paystack selected and a button to pay 100,500 naira.">
+        </div>
       </div>
     </div>
   </div>
@@ -360,6 +417,115 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
     observers.forEach(observer => observer.disconnect());
     root.classList.remove('motion');
     document.getAnimations().forEach(a => a.cancel());
+  });
+})();
+</script>
+
+<script>
+/* Project screens: card deck and lightbox */
+(() => {
+  const CARD_WIDTH = .64; // share of the deck's width, matches .card
+  const MOVE = 700, EVERY = 1400;
+  const wide = matchMedia('(min-width:700px)');
+  const canCycle = matchMedia('(min-width:700px) and (prefers-reduced-motion:no-preference)');
+
+  const lightbox = document.createElement('dialog');
+  lightbox.className = 'lightbox';
+  lightbox.tabIndex = -1;
+  document.body.append(lightbox);
+  // Anywhere that isn't a screenshot counts as outside, including the Close button
+  lightbox.addEventListener('click', e => { if (e.target.tagName !== 'IMG') lightbox.close(); });
+
+  const copyOf = (shot, alt) => {
+    const img = new Image();
+    img.loading = shot.loading;
+    img.alt = alt;
+    img.width = shot.getAttribute('width');
+    img.height = shot.getAttribute('height');
+    img.src = shot.getAttribute('src');
+    return img;
+  };
+
+  document.querySelectorAll('.gallery').forEach(gallery => {
+    const project = gallery.closest('.case').querySelector('.name').textContent;
+    const shots = [...gallery.querySelectorAll('img')];
+    const isPhone = shot => !!shot.closest('.phones');
+
+    const open = index => {
+      if (!wide.matches) return;
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Close';
+      const screens = shots.map(shot => {
+        const img = copyOf(shot, shot.alt);
+        img.classList.toggle('phone', isPhone(shot));
+        return img;
+      });
+      lightbox.setAttribute('aria-label', `${project} screens`);
+      lightbox.replaceChildren(close, ...screens);
+      lightbox.showModal();
+      lightbox.focus(); // the dialog rather than Close, so arrow keys scroll it straight away
+      lightbox.scrollTop = index ? screens[index].offsetTop - 72 : 0;
+    };
+
+    // The deck is as tall as its tallest desktop screen; phone screens shrink to fit that height
+    const ratio = shot => shot.getAttribute('height') / shot.getAttribute('width');
+    const height = CARD_WIDTH * Math.max(...shots.filter(shot => !isPhone(shot)).map(ratio));
+    const deck = document.createElement('div');
+    deck.className = 'deck';
+    deck.style.aspectRatio = `1 / ${height}`;
+    deck.style.setProperty('--step', `${77 / (shots.length - 1)}%`); // spread to the right edge
+    const cards = shots.map((shot, i) => {
+      const card = document.createElement('div');
+      const img = copyOf(shot, ''); // the lightbox carries the descriptions
+      const frame = document.createElement('div');
+      card.className = 'card';
+      frame.className = 'frame';
+      card.style.setProperty('--d', i);
+      frame.style.width = `${Math.min(1, height / ratio(shot) / CARD_WIDTH) * 100}%`;
+      frame.style.maxWidth = `${shot.getAttribute('width')}px`;
+      frame.append(img);
+      card.append(frame);
+      return card;
+    });
+    deck.append(...cards);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'open-screens';
+    button.textContent = `View all ${shots.length} screens`;
+
+    let front = 0, timer = 0, lastMove = -EVERY;
+    const advance = () => {
+      if (!canCycle.matches || lightbox.open) return;
+      const leaving = cards[front];
+      const from = getComputedStyle(leaving).transform;
+      front = (front + 1) % cards.length;
+      cards.forEach((card, i) => card.style.setProperty('--d', (i - front + cards.length) % cards.length));
+      // The front card takes a detour out to the left; its transition then carries it to the back
+      const easing = 'cubic-bezier(.22,1,.36,1)';
+      leaving.animate([
+        { transform: from, offset: 0, easing },
+        { transform: 'translate3d(-32%,0,90px) rotateY(12deg)', offset: .5, easing }
+      ], MOVE);
+      lastMove = performance.now();
+      timer = setTimeout(advance, EVERY);
+    };
+    // Leaving only cancels the next move, so the card in front finishes settling and stays there
+    const stop = () => clearTimeout(timer);
+    deck.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse') return;
+      stop();
+      timer = setTimeout(advance, Math.max(150, lastMove + EVERY - performance.now()));
+    });
+    deck.addEventListener('pointerleave', stop);
+
+    deck.addEventListener('click', () => { stop(); open(front); });
+    gallery.addEventListener('click', e => { const i = shots.indexOf(e.target); if (i >= 0) open(i); });
+    button.addEventListener('click', () => open(0));
+
+    gallery.classList.add('decked');
+    gallery.after(deck, button);
   });
 })();
 </script>
