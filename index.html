@@ -11,7 +11,7 @@
 <style>
 :root{
   color-scheme:light dark;
-  --bg:#fbfaf7;--ink:#16181c;--text:#33373d;--muted:#666a70;--line:#dedbd3;--accent:#1f6f54;
+  --bg:#fbfaf7;--ink:#16181c;--text:#33373d;--muted:#666a70;--line:#dedbd3;--accent:#1f6f54;--deep:#f2ebde;
   --track:-.03em;
   --shadow:drop-shadow(0 2px 4px rgb(22 24 28/.06)) drop-shadow(0 14px 28px rgb(22 24 28/.12));
   --display:'Instrument Serif',Georgia,serif;
@@ -23,7 +23,7 @@
 }
 /* Dark is its own palette: green-black ground, bone type, body text stepped down so the statements lead */
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0c1210;--ink:#ece8dc;--text:#b9bcb1;--muted:#87908a;--line:#25302b;--accent:#7fc4a2;
+  --bg:#0c1210;--ink:#ece8dc;--text:#b9bcb1;--muted:#87908a;--line:#25302b;--accent:#7fc4a2;--deep:#18252e;
   --track:-.024em;
   --shadow:drop-shadow(0 2px 4px rgb(0 0 0/.4)) drop-shadow(0 16px 32px rgb(0 0 0/.6));
 }}
@@ -37,6 +37,13 @@ h1,h2,h3,h4{font-family:var(--display);font-weight:400;color:var(--ink);margin:0
 h1,h2,.name{letter-spacing:var(--track);line-height:.98;text-wrap:balance}
 .label{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+
+/* Background layer: fades from .4 to 1 over the first screen of scroll (script at the end of the page).
+   It is a sibling of the content and uses no blend mode, so it can't flatten the decks' 3D */
+.backdrop{display:none}
+@media screen and (prefers-reduced-motion:no-preference){
+  .backdrop{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg),var(--deep));opacity:.4}
+}
 
 /* Contact links */
 .meta{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:16px}
@@ -119,6 +126,10 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
   .frame.loaded::after{opacity:0}
   .card img{position:relative;z-index:1;display:block;width:100%;height:100%;filter:var(--shadow);opacity:calc(1/(1 + var(--d)*.7));transition:opacity 700ms var(--ease)}
   .frame:not(.loaded) img{opacity:0}
+  /* Phone screens fill the frame's width and pan inside it. The radius matches the PNGs' own corners,
+     which the crop cuts off; the shadow moves to the frame so it isn't clipped */
+  .pan{position:relative;z-index:1;height:100%;overflow:hidden;border-radius:15px;filter:var(--shadow)}
+  .card .pan img{height:auto;filter:none}
   .deck-part:not(.seen){opacity:0}
 }
 
@@ -178,6 +189,12 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
    Hover timing: the resting rule sets the exit (120ms), the :hover rule sets the entrance (160ms). */
 @media (prefers-reduced-motion:no-preference){
   :root{--ease:cubic-bezier(.22,1,.36,1)}
+  /* Page load: the body fades in while the header settles */
+  @keyframes page-in{from{opacity:0}}
+  @keyframes header-in{from{opacity:0;transform:translateY(-8px)}}
+  body{animation:page-in 400ms cubic-bezier(.44,0,.56,1) backwards}
+  .hero{animation:header-in 600ms cubic-bezier(.44,0,.56,1) backwards}
+
   @keyframes blur-up{from{opacity:0;transform:translateY(12px);filter:blur(6px)}}
   .hero :is(.label,h1,.role,.lede,.meta){animation:blur-up 700ms var(--ease) var(--delay,0ms) backwards}
   .hero h1{--delay:90ms}
@@ -209,6 +226,8 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
 </script>
 </head>
 <body>
+
+<div class="backdrop" aria-hidden="true"></div>
 
 <header class="hero">
   <div class="wrap">
@@ -433,6 +452,8 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
 /* Project screens: card deck and lightbox */
 (() => {
   const MOVE = 700, EVERY = 1400;
+  const PHONE_FRAME = .7; // a phone card's width / height
+  const PAN = .5; // px of pan per px of scroll
   const wide = matchMedia('(min-width:700px)');
   const canCycle = matchMedia('(min-width:700px) and (prefers-reduced-motion:no-preference)');
 
@@ -476,14 +497,15 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
     };
 
     // One height for every card, chosen so the widest screen takes 66% of the deck
-    const aspects = shots.map(shot => shot.getAttribute('width') / shot.getAttribute('height'));
+    // Phone screens are too tall to read at that height, so they get a wider frame and pan inside it
+    const aspects = shots.map(shot => isPhone(shot) ? PHONE_FRAME : shot.getAttribute('width') / shot.getAttribute('height'));
     const cardHeight = .66 / Math.max(...aspects);
     const widths = aspects.map(aspect => aspect * cardHeight);
     const deck = document.createElement('div');
     deck.className = 'deck';
     deck.style.setProperty('--h', cardHeight);
 
-    const frames = [];
+    const frames = [], panned = [];
     const cards = shots.map((shot, i) => {
       const card = document.createElement('div');
       const frame = document.createElement('div');
@@ -491,7 +513,13 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
       card.className = 'card';
       card.style.setProperty('--ar', aspects[i]);
       frame.className = 'frame deck-part';
-      frame.append(img);
+      if (isPhone(shot)) {
+        const pan = document.createElement('div');
+        pan.className = 'pan';
+        pan.append(img);
+        frame.append(pan);
+        panned.push(img);
+      } else frame.append(img);
       card.append(frame);
       frames.push(frame);
       if (img.loading === 'lazy') {
@@ -573,6 +601,25 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
     gallery.after(deck, button);
     arrange();
 
+    // Pan the phone screens as the deck passes: halfway down when it's centred, never past either end
+    let queued = false;
+    const pan = () => {
+      queued = false;
+      if (!canCycle.matches) return;
+      const box = deck.getBoundingClientRect();
+      const past = innerHeight / 2 - (box.top + box.height / 2);
+      panned.forEach(img => {
+        const spare = Math.max(0, img.offsetHeight - img.parentElement.clientHeight);
+        const y = Math.min(spare, Math.max(0, spare / 2 + past * PAN));
+        img.style.transform = `translateY(${-y}px)`;
+      });
+    };
+    const queuePan = () => { if (!queued) { queued = true; requestAnimationFrame(pan); } };
+    addEventListener('scroll', queuePan, { passive: true });
+    addEventListener('resize', queuePan);
+    canCycle.addEventListener('change', queuePan);
+    pan();
+
     // Blur-up for the heading, cards and link, once. The CSS only hides them while the deck is showing
     const heading = gallery.previousElementSibling;
     heading.classList.add('deck-part');
@@ -589,6 +636,22 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
       });
     }, { threshold: .15 }).observe(deck);
   });
+})();
+</script>
+
+<script>
+/* Background layer: opacity .4 at the top of the page, 1 from one screen down */
+(() => {
+  const backdrop = document.querySelector('.backdrop');
+  let queued = false;
+  const update = () => {
+    queued = false;
+    backdrop.style.opacity = .4 + .6 * Math.min(1, Math.max(0, scrollY / innerHeight));
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  update();
 })();
 </script>
 </body>
