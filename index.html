@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bello Opeyemi Shamsudeen — Software Developer</title>
+<meta name="claude:search" content="Personal portfolio site for a Lagos-based software developer. It opens with a short introduction, then a detailed case study of a multi-tenant logistics platform, followed by skills, certifications and contact details. Clean editorial layout with a serif display face, a single green accent and light and dark themes. Similar to a one-page developer CV site or personal landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfaf7;--surface:#fff;--ink:#16181c;--muted:#5d6370;--line:#e4e1da;--accent:#1f6f54;--accent-soft:#eaf2ee}
+@media (prefers-color-scheme:dark){:root{--bg:#101215;--surface:#171a1e;--ink:#eceef1;--muted:#9aa2ae;--line:#2a2e35;--accent:#6ec3a0;--accent-soft:#17241e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em;line-height:1.1}
+a{color:var(--accent)}
+.label{font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{padding:96px 0 64px}
+.hero h1{font-size:clamp(44px,8vw,76px);margin:0 0 6px}
+.hero .role{font-size:clamp(19px,3vw,23px);color:var(--muted);margin:0 0 28px}
+.hero .lede{font-size:19px;max-width:60ch;margin:0 0 32px}
+.meta{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px}
+.meta a{text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:2px}
+.meta a:hover{border-color:var(--accent)}
+.meta span{color:var(--muted)}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <p class="label">Lagos, Nigeria</p>
+    <h1>Bello Opeyemi Shamsudeen</h1>
+    <p class="role">Software Developer — frontend, integrations and APIs</p>
+    <p class="lede">I build the systems businesses actually run on. Right now that means owning the frontend, integration and API layer of a multi-tenant logistics platform handling live financial, operational and fleet data in production.</p>
+    <div class="meta">
+      <a href="mailto:bellopeyemie@gmail.com">bellopeyemie@gmail.com</a>
+      <span>09064260754</span>
+      <a href="https://linkedin.com/in/opeyemi-dev">LinkedIn</a>
+      <a href="https://github.com/gitdotyemi">GitHub</a>
+    </div>
+  </div>
+</header>
+
+<style>
+.section{padding:56px 0;border-top:1px solid var(--line)}
+.section h2{font-size:clamp(30px,5vw,40px);margin:14px 0 24px}
+.prose p{max-width:64ch;margin:0 0 18px}
+</style>
+<section class="section">
+  <div class="wrap prose">
+    <p class="label">About</p>
+    <h2>Engineer first, developer second</h2>
+    <p>I trained as a mining engineer and interned twice with Nigeria's Federal Ministry of Mines and Steel Development, on site inspection and compliance, then on mine surveying. I came to software afterwards, and the engineering habit came with me: define the system before changing it, and verify against real data rather than accepting a claimed result.</p>
+    <p>That matters more than it sounds. Most of my work touches records that cannot be quietly un-broken — invoices, expenses, approvals, fleet data belonging to real companies. So every multi-document write is atomic, nothing silently falls back to a plausible wrong value, and no bulk change runs without a counted scope and a sign-off.</p>
+  </div>
+</section>
+
+<style>
+.case{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:34px;margin-top:24px}
+.case h3{font-size:26px;margin:0 0 4px}
+.case .sub{color:var(--muted);font-size:15px;margin:0 0 26px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:20px;padding:22px 0;margin:0 0 26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts div strong{display:block;font-family:'Instrument Serif',serif;font-size:30px;font-weight:400;line-height:1}
+.facts div span{font-size:13px;color:var(--muted)}
+.case h4{font:600 13px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:28px 0 12px}
+.case ul{margin:0;padding-left:20px}
+.case li{margin-bottom:10px;max-width:62ch}
+.shot{border:1px dashed var(--line);border-radius:10px;background:var(--accent-soft);min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:14px;margin-bottom:14px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.stack span{font:500 13px/1 'JetBrains Mono',monospace;background:var(--accent-soft);color:var(--accent);padding:7px 11px;border-radius:999px}
+</style>
+<section class="section">
+  <div class="wrap">
+    <p class="label">Selected work</p>
+    <h2>CAMANDA Freight</h2>
+    <div class="case">
+      <h3>A transport management system for Nigerian logistics</h3>
+      <p class="sub">Junior Developer · Camanda Technologies · 2025 – present</p>
+
+      <div class="facts">
+        <div><strong>5</strong><span>client organisations in production</span></div>
+        <div><strong>20+</strong><span>users per organisation</span></div>
+        <div><strong>575</strong><span>live records migrated, zero loss</span></div>
+      </div>
+
+      <h4>The problem</h4>
+      <ul>
+        <li>Haulage businesses were running trips, fuel, waybills and invoicing across spreadsheets and a legacy Power Platform app, with no single source of truth and no separation between who spends money and who approves it.</li>
+      </ul>
+
+      <h4>What I built</h4>
+      <ul>
+        <li><strong>Trip lifecycle.</strong> Planning and dispatch with separation-of-duties approval gating, and cancellation routed through finance with per-expense decisions.</li>
+        <li><strong>Invoicing.</strong> Atomic counter-based numbering, trip–invoice records written in the same transaction, and three-way diff propagation so an edit stays consistent across every copy.</li>
+        <li><strong>Expense module.</strong> Rebuilt end to end: a controlled expense-type vocabulary, a deterministic resolver with locked precedence, and a five-phase migration of 575 live records with per-record audit flags, each phase counted and signed off before it ran.</li>
+        <li><strong>Integrations.</strong> A Microsoft Dataverse → Power Automate → Python Cloud Function pipeline for contract rates, a payment gateway behind a provider-agnostic service layer, vehicle telematics, ERP fleet reporting, and a routing API that generates journey plans on dispatch.</li>
+        <li><strong>An in-app AI assistant</strong> built on a propose, confirm, execute pattern: it states what it intends to change, the user sees the proposal first, and only an authorised role can confirm it. Nothing is written on the assistant's own judgement.</li>
+      </ul>
+
+      <h4>Screens</h4>
+      <!-- Replace each .shot div with: <img src="images/your-screenshot.png" alt="..."> -->
+      <div class="shots">
+        <div class="shot">Screenshot slot 1<br>Trip dispatch / approval queue</div>
+        <div class="shot">Screenshot slot 2<br>Invoice or expense screen</div>
+      </div>
+      <div class="shot">Screenshot slot 3 — wide<br>Dashboard or fleet overview</div>
+
+      <h4>Stack</h4>
+      <div class="stack"><span>TypeScript</span><span>React</span><span>Firebase</span><span>Firestore</span><span>Python</span><span>Cloud Functions</span><span>Tailwind</span><span>Power Platform</span></div>
+    </div>
+
+    <div class="case">
+      <h3>Clink</h3>
+      <p class="sub">Junior Developer · March 2022 – December 2023 · Lagos</p>
+
+      <h4>What it was</h4>
+      <ul>
+        <li>A link-based commerce tool: sellers issued a payment link, buyers paid through it, and the seller could track how each link performed.</li>
+      </ul>
+
+      <h4>What I worked on</h4>
+      <ul>
+        <li>Built and streamlined the onboarding and payment flows, increasing conversion by 20% and cutting onboarding time by 35%.</li>
+        <li>Implemented analytics-driven link tracking so users could monitor the transaction performance of each link they issued.</li>
+        <li>Part of the team through early growth to 300+ registered users, 150+ active trackable links and NGN 2M+ in transaction volume.</li>
+      </ul>
+
+      <h4>Screens</h4>
+      <!-- Replace each .shot div with: <img src="images/clink-1.png" alt="..."> -->
+      <div class="shots">
+        <div class="shot">Clink slot 1<br>Onboarding or payment flow</div>
+        <div class="shot">Clink slot 2<br>Link analytics / dashboard</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:30px;margin-top:22px}
+.cols h4{font:600 13px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.cols ul{margin:0;padding:0;list-style:none;font-size:15.5px}
+.cols li{padding:6px 0;border-bottom:1px solid var(--line)}
+</style>
+<section class="section">
+  <div class="wrap">
+    <p class="label">Capability</p>
+    <h2>What I work with</h2>
+    <div class="cols">
+      <div>
+        <h4>Build</h4>
+        <ul><li>TypeScript, JavaScript</li><li>React</li><li>Python</li><li>HTML, CSS, Tailwind</li><li>Git, GitHub</li></ul>
+      </div>
+      <div>
+        <h4>Data &amp; backend</h4>
+        <ul><li>Firestore schema design</li><li>Transactions, atomic writes</li><li>Firebase Auth</li><li>Cloud Functions, Cloud Run</li><li>REST API design</li></ul>
+      </div>
+      <div>
+        <h4>Business systems</h4>
+        <ul><li>Power Apps</li><li>Power Automate</li><li>Dataverse</li><li>Power BI</li><li>Excel modelling</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.credlist{margin:22px 0 0;padding:0;list-style:none}
+.credlist li{padding:16px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.credlist span{color:var(--muted);font-size:15px}
+</style>
+<section class="section">
+  <div class="wrap">
+    <p class="label">Credentials</p>
+    <h2>Certifications and education</h2>
+    <ul class="credlist">
+      <li><div>Microsoft Certified: Power Platform Functional Consultant Associate</div><span>PL-200</span></li>
+      <li><div>Meta Front-End Developer Professional Certificate</div><span>Meta</span></li>
+      <li><div>Prompt Engineering for Developers</div><span>DeepLearning.AI</span></li>
+      <li><div>14G × Zuri Cohort 3 Scholarship</div><span>Zuri</span></li>
+      <li><div>B.Eng. Mining Engineering</div><span>Federal University of Technology, Akure · 2018–2024</span></li>
+      <li><div>National Youth Service Corps</div><span>Camanda Technologies · 2024–2025</span></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.foot{padding:72px 0 88px;border-top:1px solid var(--line)}
+.foot h2{font-size:clamp(30px,5vw,42px);margin:14px 0 18px}
+.foot p{max-width:56ch;color:var(--muted);margin:0 0 26px}
+.foot .meta a{font-size:16px}
+</style>
+<footer class="foot">
+  <div class="wrap">
+    <p class="label">Contact</p>
+    <h2>Open to new work</h2>
+    <p>Frontend, integrations, or anything where the correctness of the data matters as much as the interface. Based in Lagos, open to remote.</p>
+    <div class="meta">
+      <a href="mailto:bellopeyemie@gmail.com">bellopeyemie@gmail.com</a>
+      <span>09064260754</span>
+      <a href="https://linkedin.com/in/opeyemi-dev">LinkedIn</a>
+      <a href="https://github.com/gitdotyemi">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
