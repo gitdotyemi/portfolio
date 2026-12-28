@@ -104,14 +104,22 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 }
 @media screen and (min-width:700px) and (prefers-reduced-motion:no-preference){
   .decked{display:none}
-  .deck{display:block;position:relative;margin-top:28px;perspective:1800px;perspective-origin:50% 40%;transform-style:preserve-3d;cursor:pointer}
-  .card{position:absolute;inset:0 auto 0 1.5%;width:64%;display:grid;place-items:center;
-    transform:translate3d(calc(var(--d)*var(--step)),0,calc(var(--d)*-110px)) rotateY(12deg);
+  /* Every length is a share of the deck's width, so the whole arrangement scales as one piece.
+     The script sets --h (card height), --ar (a card's width / height) and --x (its position) */
+  .deck{--deck-w:calc(min(1240px,100vw) - 2*var(--pad));--card-h:calc(var(--h)*var(--deck-w));
+    display:block;position:relative;height:var(--card-h);margin-top:28px;perspective:calc(1.6*var(--deck-w));transform-style:preserve-3d;cursor:pointer}
+  .card{position:absolute;top:0;left:0;height:var(--card-h);width:calc(var(--card-h)*var(--ar));transform-origin:0 50%;
+    transform:rotateY(12deg) translate3d(calc(var(--x)*var(--deck-w)),0,calc(var(--d)*-.09*var(--deck-w)));
     transition:transform 700ms var(--ease)}
-  /* Page-coloured backing, tucked inside the PNG's rounded edge, so dimmed cards don't show through each other */
-  .frame{position:relative}
-  .frame::before{content:'';position:absolute;inset:1px;border-radius:18px;background:var(--bg)}
-  .card img{position:relative;display:block;width:100%;height:auto;filter:var(--shadow);opacity:calc(1/(1 + var(--d)*.7));transition:opacity 700ms var(--ease)}
+  .frame{position:relative;height:100%}
+  /* ::before is a page-coloured backing, tucked inside the PNG's rounded edge, so dimmed cards don't
+     show through each other. ::after is the placeholder, which fades out as the image fades in */
+  .frame::before,.frame::after{content:'';position:absolute;inset:1px;border-radius:18px;background:var(--bg)}
+  .frame::after{background:var(--line);opacity:.4;transition:opacity 400ms var(--ease)}
+  .frame.loaded::after{opacity:0}
+  .card img{position:relative;z-index:1;display:block;width:100%;height:100%;filter:var(--shadow);opacity:calc(1/(1 + var(--d)*.7));transition:opacity 700ms var(--ease)}
+  .frame:not(.loaded) img{opacity:0}
+  .deck-part:not(.seen){opacity:0}
 }
 
 /* Lightbox: a full-screen dialog, one screen per row */
@@ -424,7 +432,6 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
 <script>
 /* Project screens: card deck and lightbox */
 (() => {
-  const CARD_WIDTH = .64; // share of the deck's width, matches .card
   const MOVE = 700, EVERY = 1400;
   const wide = matchMedia('(min-width:700px)');
   const canCycle = matchMedia('(min-width:700px) and (prefers-reduced-motion:no-preference)');
@@ -468,45 +475,83 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
       lightbox.scrollTop = index ? screens[index].offsetTop - 72 : 0;
     };
 
-    // The deck is as tall as its tallest desktop screen; phone screens shrink to fit that height
-    const ratio = shot => shot.getAttribute('height') / shot.getAttribute('width');
-    const height = CARD_WIDTH * Math.max(...shots.filter(shot => !isPhone(shot)).map(ratio));
+    // One height for every card, chosen so the widest screen takes 66% of the deck
+    const aspects = shots.map(shot => shot.getAttribute('width') / shot.getAttribute('height'));
+    const cardHeight = .66 / Math.max(...aspects);
+    const widths = aspects.map(aspect => aspect * cardHeight);
     const deck = document.createElement('div');
     deck.className = 'deck';
-    deck.style.aspectRatio = `1 / ${height}`;
-    deck.style.setProperty('--step', `${77 / (shots.length - 1)}%`); // spread to the right edge
+    deck.style.setProperty('--h', cardHeight);
+
+    const frames = [];
     const cards = shots.map((shot, i) => {
       const card = document.createElement('div');
-      const img = copyOf(shot, ''); // the lightbox carries the descriptions
       const frame = document.createElement('div');
+      const img = copyOf(shot, ''); // the lightbox carries the descriptions
       card.className = 'card';
-      frame.className = 'frame';
-      card.style.setProperty('--d', i);
-      frame.style.width = `${Math.min(1, height / ratio(shot) / CARD_WIDTH) * 100}%`;
-      frame.style.maxWidth = `${shot.getAttribute('width')}px`;
+      card.style.setProperty('--ar', aspects[i]);
+      frame.className = 'frame deck-part';
       frame.append(img);
       card.append(frame);
+      frames.push(frame);
+      if (img.loading === 'lazy') {
+        // decode() resolves once the whole image can be painted; if it fails, fall back to load
+        img.decode()
+          .catch(() => img.complete || new Promise(done => { img.onload = img.onerror = done; }))
+          .then(() => {
+            img.style.transitionDuration = '400ms';
+            img.addEventListener('transitionend', () => { img.style.transitionDuration = ''; }, { once: true });
+            frame.classList.add('loaded');
+          });
+      } else frame.classList.add('loaded');
       return card;
     });
     deck.append(...cards);
+
+    // Positions, as shares of the deck's width. Each card shows `peek` past the one in front of it
+    const layout = (front, peek) => {
+      const spots = [];
+      let right = -peek;
+      cards.forEach((_, depth) => {
+        const i = (front + depth) % cards.length;
+        const x = Math.max(depth * .05, right + peek - widths[i]);
+        right = x + widths[i];
+        spots.push({ i, depth, x, right });
+      });
+      return spots;
+    };
+    // Where a point lands on screen after the 12deg tilt and the perspective set in the CSS
+    const onScreen = (x, depth) => {
+      const sin = Math.sin(Math.PI / 15), cos = Math.cos(Math.PI / 15), back = depth * .09;
+      return .5 + (x * cos - back * sin - .5) * 1.6 / (1.6 + x * sin + back * cos);
+    };
+    // The widest spread that keeps every card inside the deck, whichever one is in front
+    let peek = .3;
+    while (peek > 0 && cards.some((_, front) => layout(front, peek).some(s => onScreen(s.right, s.depth) > .98))) peek -= .005;
 
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'open-screens';
     button.textContent = `View all ${shots.length} screens`;
 
+    const arrange = () => layout(front, peek).forEach(({ i, depth, x }) => {
+      cards[i].style.setProperty('--d', depth);
+      cards[i].style.setProperty('--x', x);
+    });
+
     let front = 0, timer = 0, lastMove = -EVERY;
     const advance = () => {
       if (!canCycle.matches || lightbox.open) return;
       const leaving = cards[front];
       const from = getComputedStyle(leaving).transform;
+      const out = .95 - widths[front];
       front = (front + 1) % cards.length;
-      cards.forEach((card, i) => card.style.setProperty('--d', (i - front + cards.length) % cards.length));
-      // The front card takes a detour out to the left; its transition then carries it to the back
+      arrange();
+      // The front card peels off to the right, inside the deck; its transition then takes it to the back
       const easing = 'cubic-bezier(.22,1,.36,1)';
       leaving.animate([
         { transform: from, offset: 0, easing },
-        { transform: 'translate3d(-32%,0,90px) rotateY(12deg)', offset: .5, easing }
+        { transform: `rotateY(12deg) translate3d(calc(${out}*var(--deck-w)),0,calc(.03*var(--deck-w)))`, offset: .5, easing }
       ], MOVE);
       lastMove = performance.now();
       timer = setTimeout(advance, EVERY);
@@ -526,6 +571,23 @@ if('IntersectionObserver' in window&&matchMedia('(prefers-reduced-motion:no-pref
 
     gallery.classList.add('decked');
     gallery.after(deck, button);
+    arrange();
+
+    // Blur-up for the heading, cards and link, once. The CSS only hides them while the deck is showing
+    const heading = gallery.previousElementSibling;
+    heading.classList.add('deck-part');
+    button.classList.add('deck-part');
+    new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting || !canCycle.matches) return;
+      observer.disconnect();
+      [heading, ...frames, button].forEach((part, i) => {
+        part.classList.add('seen');
+        part.animate(
+          [{ opacity: 0, transform: 'translateY(12px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+          { duration: 700, delay: i * 90, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }
+        );
+      });
+    }, { threshold: .15 }).observe(deck);
   });
 })();
 </script>
